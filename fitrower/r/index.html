@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitRower challenge · Big Tide Apps</title>
+<meta name="description" content="A rowing challenge sent from FitRower. Race this row's ghost in the app.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/fitrower/icon.png" type="image/png">
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+  .card { margin: 28px 0 18px; padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+  .card h1 { margin: 0 0 4px; font-size: clamp(26px, 5vw, 36px); letter-spacing: -0.02em; line-height: 1.15; }
+  .who { color: var(--ink-2); margin: 0 0 16px; }
+  .nums { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+  .nums div { display: grid; }
+  .nums small { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .nums b { font-size: 30px; font-variant-numeric: tabular-nums; }
+  .res { font-size: 20px; font-weight: 600; margin: 16px 0 0; }
+  .big { font-size: 18px; padding: 14px 24px; }
+  .steps { padding-left: 20px; color: var(--ink-2); }
+  .err { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.svg" alt="">Big Tide Apps</a>
+    <nav class="nav"><a href="/fitrower/">FitRower</a><a href="/contact.html">Contact</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <div id="out"><p class="err">Opening the challenge…</p></div>
+  <p class="note">Nothing in this link is sent to us. The row is packed into the link itself and only read here, on your phone.</p>
+</main>
+<script>
+(function(){
+  var PLAY = 'https://play.google.com/store/apps/details?id=uk.fitrower.app';
+  var out = document.getElementById('out');
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function unb64u(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while(s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
+  function t(sec){ var m = Math.floor(sec / 60), s = sec - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+  function dist(d){ return d >= 1000 && d % 1000 === 0 ? (d / 1000) + 'k' : d.toLocaleString('en-GB') + ' m'; }
+  function demo(o){ return [o.g === 'm' ? 'Men' : o.g === 'f' ? 'Women' : '', o.a ? 'age ' + o.a : '', o.w === 'L' ? 'lightweight' : o.w === 'H' ? 'heavyweight' : ''].filter(Boolean).join(' · '); }
+  var raw = location.hash.replace(/^#/, ''), o = null;
+  try { o = JSON.parse(unb64u(raw)); } catch(e) {}
+  if(!o || o.v !== 1){ out.innerHTML = '<div class="card"><h1>This link looks incomplete</h1><p class="err">Ask your friend to send it again, or get FitRower below.</p><div class="actions"><a class="btn" href="' + PLAY + '">Get FitRower on Google Play</a></div></div>'; return; }
+  var android = /Android/i.test(navigator.userAgent);
+  var intent = 'intent://race?p=' + encodeURIComponent(raw) + '#Intent;scheme=fitrower;package=uk.fitrower.app;S.browser_fallback_url=' + encodeURIComponent(PLAY) + ';end';
+  var open = android ? '<a class="btn big" href="' + intent + '">' + (o.ku ? 'Open in FitRower' : o.re ? 'See it in FitRower' : 'Race this row in FitRower') + '</a>' : '';
+  var get = '<a class="btn ghost big" href="' + PLAY + '">Get FitRower</a>';
+  var html;
+  if(o.ku){
+    html = '<div class="card"><h1>👏 Kudos from ' + esc(o.n) + '</h1><p class="who">for a row you shared on FitRower.</p><div class="actions">' + open + '</div></div>';
+  } else {
+    var sec = o.t / 10, pace = sec / o.d * 500;
+    html = '<div class="card"><h1>' + (o.re ? esc(o.n) + ' raced your row' : esc(o.n) + ' challenges you') + '</h1>' +
+      '<p class="who">' + esc(demo(o) || 'A FitRower rower') + (o.c ? ' · ' + esc(o.c) : '') + ' · ' + new Date(o.at * 864e5).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) + '</p>' +
+      '<div class="nums"><div><small>Distance</small><b>' + o.d.toLocaleString('en-GB') + ' m</b></div><div><small>Time</small><b>' + t(sec) + '</b></div><div><small>Pace /500m</small><b>' + t(pace) + '</b></div>' +
+      (o.s ? '<div><small>Stroke rate</small><b>' + o.s + '</b></div>' : '') + (o.wt ? '<div><small>Watts</small><b>' + o.wt + '</b></div>' : '') + '</div>' +
+      '<div class="actions" style="margin-top:18px">' + open + get + '</div></div>' +
+      '<h2>How it works</h2><ol class="steps"><li>Install FitRower on your Android phone (it\'s a small download).</li><li>Come back to this page and tap <b>Race this row in FitRower</b>.</li><li>Row ' + dist(o.d) + ' on your Concept2 PM5 or Bluetooth rower, with ' + esc(o.n) + '\'s boat in the next lane, rowing exactly as they did.</li></ol>' +
+      (android ? '' : '<p class="note">FitRower is an Android app. Open this link on an Android phone to race it.</p>');
+  }
+  out.innerHTML = html;
+  document.title = (o.ku ? 'Kudos from ' : 'Challenge from ') + o.n + ' · FitRower';
+})();
+</script>
+</body>
+</html>
